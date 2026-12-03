@@ -1141,7 +1141,7 @@ type FindCommunicationDeliveryResult struct {
 	Recipient string `json:"recipient"`
 	// ContactId The contact matched by the recipient. Null when no contact matches.
 	ContactId *string `json:"contact_id,omitempty"`
-	// Status The current delivery status. Accepted means the provider accepted the message. one of: "queued", "processing", "accepted", "failed"
+	// Status The current delivery status. `ACCEPTED` means the provider accepted the message. one of: "QUEUED", "PROCESSING", "ACCEPTED", "FAILED"
 	Status string `json:"status"`
 	// CreatedAt When the delivery was queued.
 	CreatedAt float64 `json:"created_at"`
@@ -2377,6 +2377,40 @@ type PaymentActivityAttributes struct {
 	EventDeliveries []EventDeliveryAttributes `json:"event_deliveries,omitempty"`
 	// PaymentStatus The status of the payment at the time of the activity.
 	PaymentStatus *string `json:"payment_status,omitempty"`
+}
+
+// ListPaymentLinkCommunicationDeliveriesArgs holds the arguments for the list-payment-link-communication-deliveries endpoint.
+type ListPaymentLinkCommunicationDeliveriesArgs struct {
+	// PaymentLinkId The unique identifier of the payment link.
+	PaymentLinkId string `json:"payment_link_id"`
+	// PerPage Number of deliveries to return per page (default: 25)
+	PerPage *float64 `json:"per_page,omitempty"`
+	// After Cursor for pagination - return deliveries created before this communication delivery ID
+	After *string `json:"after,omitempty"`
+	// Before Cursor for pagination - return deliveries created after this communication delivery ID
+	Before *string `json:"before,omitempty"`
+}
+
+// CommunicationDeliveryAttributes is the "communication_delivery" object definition.
+type CommunicationDeliveryAttributes struct {
+	// CommunicationDeliveryId The ID of the queued communication delivery.
+	CommunicationDeliveryId string `json:"communication_delivery_id"`
+	// CommunicationChannelId The communication channel used for this delivery.
+	CommunicationChannelId string `json:"communication_channel_id"`
+	// PaymentLinkId The payment link sent to the recipient.
+	PaymentLinkId string `json:"payment_link_id"`
+	// Delivery How the message is delivered. one of: "email", "sms"
+	Delivery string `json:"delivery"`
+	// Recipient The email address or mobile number.
+	Recipient string `json:"recipient"`
+	// ContactId The contact matched by the recipient. Null when no contact matches.
+	ContactId *string `json:"contact_id,omitempty"`
+	// Status The current delivery status. `ACCEPTED` means the provider accepted the message. one of: "QUEUED", "PROCESSING", "ACCEPTED", "FAILED"
+	Status string `json:"status"`
+	// CreatedAt When the delivery was queued.
+	CreatedAt float64 `json:"created_at"`
+	// AcceptedAt When the provider accepted the message.
+	AcceptedAt *float64 `json:"accepted_at,omitempty"`
 }
 
 // ListPaymentLinkPaymentsArgs holds the arguments for the list-payment-link-payments endpoint.
@@ -3719,7 +3753,7 @@ type SendPaymentLinkResult struct {
 	Recipient string `json:"recipient"`
 	// ContactId The contact matched by the recipient. Null when no contact matches.
 	ContactId *string `json:"contact_id,omitempty"`
-	// Status The current delivery status. Accepted means the provider accepted the message. one of: "queued", "processing", "accepted", "failed"
+	// Status The current delivery status. `ACCEPTED` means the provider accepted the message. one of: "QUEUED", "PROCESSING", "ACCEPTED", "FAILED"
 	Status string `json:"status"`
 	// CreatedAt When the delivery was queued.
 	CreatedAt float64 `json:"created_at"`
@@ -6449,6 +6483,30 @@ func (c *Client) ListPaymentActivities(args ListPaymentActivitiesArgs) ([]Paymen
 		return nil, err
 	}
 	return result, nil
+}
+
+// ## List communication deliveries for a payment link
+//
+// Returns a paginated list of the email and SMS deliveries queued by send-payment-link
+// for a specific payment link, newest first.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - This error occurs when no payment link with the provided ID exists in your
+// merchant account.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) ListPaymentLinkCommunicationDeliveries(args ListPaymentLinkCommunicationDeliveriesArgs) (*ListPaymentLinkCommunicationDeliveriesPage, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := c.raw.Call("list-payment-link-communication-deliveries", argsMap)
+	if err != nil {
+		return nil, err
+	}
+	page, ok := raw.(*webfunction.Page)
+	if !ok {
+		return nil, fmt.Errorf("unexpected result type %T for paginated endpoint", raw)
+	}
+	return &ListPaymentLinkCommunicationDeliveriesPage{raw: page}, nil
 }
 
 // ## List payments for a payment link
@@ -9528,6 +9586,41 @@ func (p *ListMonthlyBillingArchivesPage) PreviousPage() (*ListMonthlyBillingArch
 		return nil, err
 	}
 	return &ListMonthlyBillingArchivesPage{raw: prev}, nil
+}
+
+// ListPaymentLinkCommunicationDeliveriesPage is a page of results, wrapping the real *webfunction.Page
+// with item-level typing on Items() that the real type can't provide by
+// itself (its own Items() returns []any).
+type ListPaymentLinkCommunicationDeliveriesPage struct {
+	raw *webfunction.Page
+}
+
+// Items decodes this page's items into their typed shape.
+func (p *ListPaymentLinkCommunicationDeliveriesPage) Items() ([]CommunicationDeliveryAttributes, error) {
+	var items []CommunicationDeliveryAttributes
+	if err := decodeResult(p.raw.Items(), &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func (p *ListPaymentLinkCommunicationDeliveriesPage) HasNext() bool     { return p.raw.HasNext() }
+func (p *ListPaymentLinkCommunicationDeliveriesPage) HasPrevious() bool { return p.raw.HasPrevious() }
+
+func (p *ListPaymentLinkCommunicationDeliveriesPage) NextPage() (*ListPaymentLinkCommunicationDeliveriesPage, error) {
+	next, err := p.raw.NextPage()
+	if err != nil || next == nil {
+		return nil, err
+	}
+	return &ListPaymentLinkCommunicationDeliveriesPage{raw: next}, nil
+}
+
+func (p *ListPaymentLinkCommunicationDeliveriesPage) PreviousPage() (*ListPaymentLinkCommunicationDeliveriesPage, error) {
+	prev, err := p.raw.PreviousPage()
+	if err != nil || prev == nil {
+		return nil, err
+	}
+	return &ListPaymentLinkCommunicationDeliveriesPage{raw: prev}, nil
 }
 
 // ListPaymentLinkPaymentsPage is a page of results, wrapping the real *webfunction.Page
