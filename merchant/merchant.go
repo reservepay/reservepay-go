@@ -52,12 +52,158 @@ type AddContactArgs struct {
 	ExternalId *string `json:"external_id,omitempty"`
 	// ContactEmail The email address for the contact. Either `contact_email` or `contact_mobile` must be provided.
 	ContactEmail *string `json:"contact_email,omitempty"`
-	// ContactMobile The mobile number for the contact. Either `contact_email` or `contact_mobile` must be provided. Dashes and spaces are accepted and will be stripped automatically.
+	// ContactMobile The mobile number for the contact. Either `contact_email` or `contact_mobile` must be provided. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
 	ContactMobile *string `json:"contact_mobile,omitempty"`
 	// ContactName The name of the contact.
 	ContactName *string `json:"contact_name,omitempty"`
 	// Favorite Whether the contact is a favorite. Optional, defaults to false.
 	Favorite *bool `json:"favorite,omitempty"`
+}
+
+// AddContactInvoiceArgs holds the arguments for the add-contact-invoice endpoint.
+type AddContactInvoiceArgs struct {
+	// ContactId The ID of the contact to invoice.
+	ContactId string `json:"contact_id"`
+	// Currency The currency for the invoice. Supported currencies: THB, USD.
+	Currency string `json:"currency"`
+	// Number The manual invoice number. Must be unique. Optional at this stage, but required for invoice finalization.
+	Number *string `json:"number,omitempty"`
+	// DueDate The due date in YYYY-MM-DD format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Adjustments Array of adjustments: { label: string, percentage: float, behavior: 'add'|'deduct' }
+	Adjustments []any `json:"adjustments,omitempty"`
+	// Taxes Complete tax configuration: { type: 'VAT'|'WHT', rate: number }. VAT is added and WHT is deducted; both are non-inclusive.
+	Taxes []any `json:"taxes,omitempty"`
+	// AutoSend Whether to send the invoice to the contact automatically upon finalization. Defaults to true.
+	AutoSend *bool `json:"auto_send,omitempty"`
+}
+
+// AdjustmentAttributes is the "adjustment" object definition.
+type AdjustmentAttributes struct {
+	// Label The label or description of the adjustment.
+	Label string `json:"label"`
+	// Percentage The percentage value of the adjustment.
+	Percentage float64 `json:"percentage"`
+	// Behavior Whether the adjustment is added to or deducted from the amount. one of: "add", "deduct"
+	Behavior string `json:"behavior"`
+	// Amount The calculated amount of the adjustment in subunits.
+	Amount *float64 `json:"amount,omitempty"`
+}
+
+// ContactInvoiceLineAttributes is the "contact_invoice_line" object definition.
+type ContactInvoiceLineAttributes struct {
+	// InvoiceLineId The unique identifier for the line item.
+	InvoiceLineId string `json:"invoice_line_id"`
+	// Description The description of the line item.
+	Description string `json:"description"`
+	// Quantity The quantity of the line item.
+	Quantity float64 `json:"quantity"`
+	// UnitPrice The unit price of the line item in subunits.
+	UnitPrice float64 `json:"unit_price"`
+	// Amount The total amount for this line item in subunits.
+	Amount float64 `json:"amount"`
+}
+
+// ContactInvoiceTaxAttributes is the "contact_invoice_tax" object definition.
+type ContactInvoiceTaxAttributes struct {
+	// Type The supported tax type. one of: "VAT", "WHT"
+	Type string `json:"type"`
+	// Rate The tax rate in percentage.
+	Rate float64 `json:"rate"`
+	// Amount The calculated tax amount in subunits.
+	Amount float64 `json:"amount"`
+}
+
+// AddContactInvoiceResult is the result of the add-contact-invoice endpoint.
+type AddContactInvoiceResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
+}
+
+// AddContactInvoiceLineArgs holds the arguments for the add-contact-invoice-line endpoint.
+type AddContactInvoiceLineArgs struct {
+	// InvoiceId The ID of the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// Description Description of the item or service.
+	Description string `json:"description"`
+	// Quantity Quantity of the item.
+	Quantity float64 `json:"quantity"`
+	// UnitPrice Unit price in subunits.
+	UnitPrice float64 `json:"unit_price"`
+}
+
+// AddContactInvoiceLineResult is the result of the add-contact-invoice-line endpoint.
+type AddContactInvoiceLineResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
 }
 
 // AddKeyPersonArgs holds the arguments for the add-key-person endpoint.
@@ -154,8 +300,10 @@ type AddKeyPersonArgs struct {
 
 // AddPaymentLinkArgs holds the arguments for the add-payment-link endpoint.
 type AddPaymentLinkArgs struct {
-	// Amount The amount to collect in subunits according to ISO 4217. E.g., 1000 for 10.00 THB. Or 500 for 500 JPY.
-	Amount float64 `json:"amount"`
+	// Amount The amount to collect in subunits according to ISO 4217. E.g., 1000 for 10.00 THB. Or 500 for 500 JPY. Required when `amount_type` is `merchant_entered`; must be omitted when it is `customer_entered`.
+	Amount *float64 `json:"amount,omitempty"`
+	// AmountType Who enters the amount. `merchant_entered` uses `amount`; `customer_entered` lets the customer enter the amount on the checkout page. Defaults to `merchant_entered`. one of: "merchant_entered", "customer_entered"
+	AmountType *string `json:"amount_type,omitempty"`
 	// Currency The 3-letter ISO 4217 currency code (e.g., 'USD'). Must be a supported currency.
 	Currency string `json:"currency"`
 	// InterestBearer Overrides who bears installment interest for this payment link. When omitted, the merchant's configured default is used. one of: "customer", "merchant"
@@ -235,8 +383,10 @@ type AddPaymentLinkResult struct {
 	PaymentLinkUrl string `json:"payment_link_url"`
 	// Status The current status of the payment link. one of: "active", "disabled", "expired", "paid"
 	Status string `json:"status"`
-	// Amount The amount of the payment link in subunits.
-	Amount float64 `json:"amount"`
+	// Amount The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+	Amount *float64 `json:"amount,omitempty"`
+	// AmountType Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page). one of: "merchant_entered", "customer_entered"
+	AmountType string `json:"amount_type"`
 	// Currency The 3-letter ISO currency code.
 	Currency string `json:"currency"`
 	// InterestBearer The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used. one of: "customer", "merchant"
@@ -437,8 +587,10 @@ type ClonePaymentLinkResult struct {
 	PaymentLinkUrl string `json:"payment_link_url"`
 	// Status The current status of the payment link. one of: "active", "disabled", "expired", "paid"
 	Status string `json:"status"`
-	// Amount The amount of the payment link in subunits.
-	Amount float64 `json:"amount"`
+	// Amount The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+	Amount *float64 `json:"amount,omitempty"`
+	// AmountType Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page). one of: "merchant_entered", "customer_entered"
+	AmountType string `json:"amount_type"`
 	// Currency The 3-letter ISO currency code.
 	Currency string `json:"currency"`
 	// InterestBearer The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used. one of: "customer", "merchant"
@@ -512,6 +664,52 @@ type DisableTerminalArgs struct {
 type DisconnectWebhookArgs struct {
 	// WebhookId The ID of the webhook to disconnect
 	WebhookId string `json:"webhook_id"`
+}
+
+// DuplicateContactInvoiceArgs holds the arguments for the duplicate-contact-invoice endpoint.
+type DuplicateContactInvoiceArgs struct {
+	// InvoiceId The ID of the contact invoice to duplicate.
+	InvoiceId string `json:"invoice_id"`
+}
+
+// DuplicateContactInvoiceResult is the result of the duplicate-contact-invoice endpoint.
+type DuplicateContactInvoiceResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
 }
 
 // EnableInstallationArgs holds the arguments for the enable-installation endpoint.
@@ -669,8 +867,10 @@ type PaymentLinkAttributes struct {
 	PaymentLinkUrl string `json:"payment_link_url"`
 	// Status The current status of the payment link. one of: "active", "disabled", "expired", "paid"
 	Status string `json:"status"`
-	// Amount The amount of the payment link in subunits.
-	Amount float64 `json:"amount"`
+	// Amount The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+	Amount *float64 `json:"amount,omitempty"`
+	// AmountType Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page). one of: "merchant_entered", "customer_entered"
+	AmountType string `json:"amount_type"`
 	// Currency The 3-letter ISO currency code.
 	Currency string `json:"currency"`
 	// InterestBearer The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used. one of: "customer", "merchant"
@@ -733,7 +933,7 @@ type FilterPaymentsArgs struct {
 type FeeAttributes struct {
 	// FeeId The ID of the fee.
 	FeeId string `json:"fee_id"`
-	// Kind The type of fee. one of: "bank_account_validation", "communication", "dispute", "installment", "metadata", "payment", "payout", "plan", "refund", "virtual_account"
+	// Kind The type of fee. one of: "bank_account_validation", "communication", "contact_invoice", "dispute", "installment", "metadata", "payment", "payout", "plan", "refund", "virtual_account"
 	Kind string `json:"kind"`
 	// ParentId The ID of the billable item that this fee is attached to. For example, if the fee is a dispute fee, this would be the ID of the dispute.
 	ParentId string `json:"parent_id"`
@@ -887,6 +1087,8 @@ type PayoutAttributes struct {
 	PayoutId string `json:"payout_id"`
 	// ExternalId The external ID of the payout.
 	ExternalId *string `json:"external_id,omitempty"`
+	// BatchId The ID of the batch that created this payout, if any.
+	BatchId *string `json:"batch_id,omitempty"`
 	// Status The current status of the payout. one of: "SUCCESSFUL", "SENT", "PENDING", "FAILED", "CANCELLED", "REQUESTED"
 	Status string `json:"status"`
 	// Amount The payout amount in subunits.
@@ -1027,6 +1229,52 @@ type TopupAttributes struct {
 	CreatedAt float64 `json:"created_at"`
 }
 
+// FinalizeContactInvoiceArgs holds the arguments for the finalize-contact-invoice endpoint.
+type FinalizeContactInvoiceArgs struct {
+	// InvoiceId The ID of the contact invoice to finalize.
+	InvoiceId string `json:"invoice_id"`
+}
+
+// FinalizeContactInvoiceResult is the result of the finalize-contact-invoice endpoint.
+type FinalizeContactInvoiceResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
+}
+
 // FindBankAccountArgs holds the arguments for the find-bank-account endpoint.
 type FindBankAccountArgs struct {
 	// BankAccountId The `bank_account_id` (either internal UID starting with 'bka_' or your external ID) to find.
@@ -1081,6 +1329,8 @@ type FindBatchResult struct {
 	CreatedAt float64 `json:"created_at"`
 	// AwaitingAuthorization True when any payout in this batch is still in the requested state.
 	AwaitingAuthorization bool `json:"awaiting_authorization"`
+	// AuthorizationStatus Where approval of this batch's payouts stands. `REQUESTED` while any payout awaits a decision. Once none does, `APPROVED` when at least one payout was approved (a batch with both outcomes counts as approved), otherwise `REJECTED`. Null when no payout in the batch needed approval. one of: "REQUESTED", "APPROVED", "REJECTED"
+	AuthorizationStatus *string `json:"authorization_status,omitempty"`
 }
 
 // FindCardArgs holds the arguments for the find-card endpoint.
@@ -1147,6 +1397,52 @@ type FindCommunicationDeliveryResult struct {
 	CreatedAt float64 `json:"created_at"`
 	// AcceptedAt When the provider accepted the message.
 	AcceptedAt *float64 `json:"accepted_at,omitempty"`
+}
+
+// FindContactInvoiceArgs holds the arguments for the find-contact-invoice endpoint.
+type FindContactInvoiceArgs struct {
+	// InvoiceId The ID of the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+}
+
+// FindContactInvoiceResult is the result of the find-contact-invoice endpoint.
+type FindContactInvoiceResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
 }
 
 // FindDisputeArgs holds the arguments for the find-dispute endpoint.
@@ -1313,8 +1609,10 @@ type FindKeyResult struct {
 	Revoked bool `json:"revoked"`
 	// CreatedAt The timestamp of the key creation as a Unix timestamp.
 	CreatedAt float64 `json:"created_at"`
-	// Permissions Permission tokens granted to this key. one of: "authorize_payout", "manage_contacts", "manage_developer_settings", "manage_disputes", "manage_payouts", "manage_plan", "manage_settings", "manage_team", "manage_terminals", "manage_transactions", "view_contacts", "view_disputes", "view_payouts", "view_plan", "view_settings", "view_statements", "view_team", "view_transactions"
+	// Permissions Permission tokens granted to this key. one of: "authorize_payout", "manage_contact_invoices", "manage_contacts", "manage_developer_settings", "manage_disputes", "manage_payouts", "manage_plan", "manage_settings", "manage_team", "manage_terminals", "manage_transactions", "view_contacts", "view_disputes", "view_payouts", "view_plan", "view_settings", "view_statements", "view_team", "view_transactions"
 	Permissions []string `json:"permissions"`
+	// IpAllowlist IPv4 CIDR ranges the key may be used from. If empty, the key can be used from any IP address.
+	IpAllowlist []string `json:"ip_allowlist"`
 }
 
 // FindPaymentArgs holds the arguments for the find-payment endpoint.
@@ -1442,8 +1740,10 @@ type FindPaymentLinkResult struct {
 	PaymentLinkUrl string `json:"payment_link_url"`
 	// Status The current status of the payment link. one of: "active", "disabled", "expired", "paid"
 	Status string `json:"status"`
-	// Amount The amount of the payment link in subunits.
-	Amount float64 `json:"amount"`
+	// Amount The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+	Amount *float64 `json:"amount,omitempty"`
+	// AmountType Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page). one of: "merchant_entered", "customer_entered"
+	AmountType string `json:"amount_type"`
 	// Currency The 3-letter ISO currency code.
 	Currency string `json:"currency"`
 	// InterestBearer The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used. one of: "customer", "merchant"
@@ -1481,6 +1781,8 @@ type FindPayoutResult struct {
 	PayoutId string `json:"payout_id"`
 	// ExternalId The external ID of the payout.
 	ExternalId *string `json:"external_id,omitempty"`
+	// BatchId The ID of the batch that created this payout, if any.
+	BatchId *string `json:"batch_id,omitempty"`
 	// Status The current status of the payout. one of: "SUCCESSFUL", "SENT", "PENDING", "FAILED", "CANCELLED", "REQUESTED"
 	Status string `json:"status"`
 	// Amount The payout amount in subunits.
@@ -1921,6 +2223,7 @@ type ListActivityLogsArgs struct {
 	//
 	// #### Individual Activities
 	// * `communication_channel_activated`: A communication channel became active
+	// * `communication_channel_custom_email_requested`: A merchant requested a custom email sender
 	// * `dispute_challenged`: The dispute is being challenged by the merchant.
 	// * `dispute_conceded`: The merchant has conceded the dispute.
 	// * `dispute_escalated`: The dispute has been escalated to the provider.
@@ -1936,7 +2239,7 @@ type ListActivityLogsArgs struct {
 	// * `plan_switched`: The merchant switched their subscription plan.
 	// * `refund_created`: A refund request was created.
 	// * `user_invited`: A new user was invited to the merchant team.
-	// * `user_removed`: A user was removed from the merchant team. one of: "communication_channel_activated", "dispute", "dispute_challenged", "dispute_conceded", "dispute_escalated", "invitation_accepted", "payment_cancelled", "payment_captured", "payment_reversed", "payment_voided", "payout", "payout_authorized", "payout_created", "payout_rejected", "payout_requested", "plan_switched", "refund_created", "user_invited", "user_removed"
+	// * `user_removed`: A user was removed from the merchant team. one of: "communication_channel_activated", "communication_channel_custom_email_requested", "dispute", "dispute_challenged", "dispute_conceded", "dispute_escalated", "invitation_accepted", "payment_cancelled", "payment_captured", "payment_reversed", "payment_voided", "payout", "payout_authorized", "payout_created", "payout_rejected", "payout_requested", "plan_switched", "refund_created", "user_invited", "user_removed"
 	ActivityType *string `json:"activity_type,omitempty"`
 	// ActorEmail Filter by dashboard user email of the actor.
 	ActorEmail *string `json:"actor_email,omitempty"`
@@ -1964,6 +2267,7 @@ type ActivityLogAttributes struct {
 	//
 	// #### Individual Activities
 	// * `communication_channel_activated`: A communication channel became active
+	// * `communication_channel_custom_email_requested`: A merchant requested a custom email sender
 	// * `dispute_challenged`: The dispute is being challenged by the merchant.
 	// * `dispute_conceded`: The merchant has conceded the dispute.
 	// * `dispute_escalated`: The dispute has been escalated to the provider.
@@ -1979,7 +2283,7 @@ type ActivityLogAttributes struct {
 	// * `plan_switched`: The merchant switched their subscription plan.
 	// * `refund_created`: A refund request was created.
 	// * `user_invited`: A new user was invited to the merchant team.
-	// * `user_removed`: A user was removed from the merchant team. one of: "COMMUNICATION_CHANNEL_ACTIVATED", "DISPUTE_CHALLENGED", "DISPUTE_CONCEDED", "DISPUTE_ESCALATED", "INVITATION_ACCEPTED", "PAYMENT_CANCELLED", "PAYMENT_CAPTURED", "PAYMENT_REVERSED", "PAYMENT_VOIDED", "PAYOUT_AUTHORIZED", "PAYOUT_CREATED", "PAYOUT_REJECTED", "PAYOUT_REQUESTED", "PLAN_SWITCHED", "REFUND_CREATED", "USER_INVITED", "USER_REMOVED"
+	// * `user_removed`: A user was removed from the merchant team. one of: "COMMUNICATION_CHANNEL_ACTIVATED", "COMMUNICATION_CHANNEL_CUSTOM_EMAIL_REQUESTED", "DISPUTE_CHALLENGED", "DISPUTE_CONCEDED", "DISPUTE_ESCALATED", "INVITATION_ACCEPTED", "PAYMENT_CANCELLED", "PAYMENT_CAPTURED", "PAYMENT_REVERSED", "PAYMENT_VOIDED", "PAYOUT_AUTHORIZED", "PAYOUT_CREATED", "PAYOUT_REJECTED", "PAYOUT_REQUESTED", "PLAN_SWITCHED", "REFUND_CREATED", "USER_INVITED", "USER_REMOVED"
 	ActivityType string `json:"activity_type"`
 	// ActorType Whether the action was performed by a dashboard user, an API key, or the system. one of: "USER", "API_KEY", "SYSTEM"
 	ActorType string `json:"actor_type"`
@@ -2079,6 +2383,8 @@ type BatchAttributes struct {
 	CreatedAt float64 `json:"created_at"`
 	// AwaitingAuthorization True when any payout in this batch is still in the requested state.
 	AwaitingAuthorization bool `json:"awaiting_authorization"`
+	// AuthorizationStatus Where approval of this batch's payouts stands. `REQUESTED` while any payout awaits a decision. Once none does, `APPROVED` when at least one payout was approved (a batch with both outcomes counts as approved), otherwise `REJECTED`. Null when no payout in the batch needed approval. one of: "REQUESTED", "APPROVED", "REJECTED"
+	AuthorizationStatus *string `json:"authorization_status,omitempty"`
 }
 
 // CommunicationChannelAttributes is the "communication_channel" object definition.
@@ -2091,10 +2397,32 @@ type CommunicationChannelAttributes struct {
 	Email *string `json:"email,omitempty"`
 	// SenderName The sender name for an SMS channel. Null for email.
 	SenderName *string `json:"sender_name,omitempty"`
-	// Active Whether this channel is the active channel for its delivery. one of: true, false
+	// Active Whether this channel can be used to send. A merchant can have a default and a custom email channel active at the same time. one of: true, false
 	Active bool `json:"active"`
 	// Status The channel status. Custom email stays `pending_setup` until setup is confirmed. one of: "active", "pending_setup", "inactive"
 	Status string `json:"status"`
+}
+
+// ListContactInvoicesArgs holds the arguments for the list-contact-invoices endpoint.
+type ListContactInvoicesArgs struct {
+	// PerPage Number of contact invoices to return per page.
+	PerPage *float64 `json:"per_page,omitempty"`
+	// After Cursor for pagination - return contact invoices created before this invoice UID.
+	After *string `json:"after,omitempty"`
+	// Before Cursor for pagination - return contact invoices created after this invoice UID.
+	Before *string `json:"before,omitempty"`
+}
+
+// ListContactInvoicesByContactArgs holds the arguments for the list-contact-invoices-by-contact endpoint.
+type ListContactInvoicesByContactArgs struct {
+	// ContactId The ID of the contact.
+	ContactId string `json:"contact_id"`
+	// PerPage Number of contact invoices to return per page.
+	PerPage *float64 `json:"per_page,omitempty"`
+	// After Cursor for pagination - return contact invoices created after this invoice UID.
+	After *string `json:"after,omitempty"`
+	// Before Cursor for pagination - return contact invoices created before this invoice UID.
+	Before *string `json:"before,omitempty"`
 }
 
 // ListContactsArgs holds the arguments for the list-contacts endpoint.
@@ -2259,8 +2587,10 @@ type KeyAttributes struct {
 	Revoked bool `json:"revoked"`
 	// CreatedAt The timestamp of the key creation as a Unix timestamp.
 	CreatedAt float64 `json:"created_at"`
-	// Permissions Permission tokens granted to this key. one of: "authorize_payout", "manage_contacts", "manage_developer_settings", "manage_disputes", "manage_payouts", "manage_plan", "manage_settings", "manage_team", "manage_terminals", "manage_transactions", "view_contacts", "view_disputes", "view_payouts", "view_plan", "view_settings", "view_statements", "view_team", "view_transactions"
+	// Permissions Permission tokens granted to this key. one of: "authorize_payout", "manage_contact_invoices", "manage_contacts", "manage_developer_settings", "manage_disputes", "manage_payouts", "manage_plan", "manage_settings", "manage_team", "manage_terminals", "manage_transactions", "view_contacts", "view_disputes", "view_payouts", "view_plan", "view_settings", "view_statements", "view_team", "view_transactions"
 	Permissions []string `json:"permissions"`
+	// IpAllowlist IPv4 CIDR ranges the key may be used from. If empty, the key can be used from any IP address.
+	IpAllowlist []string `json:"ip_allowlist"`
 }
 
 // ListMetadataArgs holds the arguments for the list-metadata endpoint.
@@ -2564,7 +2894,7 @@ type PlannedMaintenanceAttributes struct {
 type PlanSkuAttributes struct {
 	// Code The code of the SKU.
 	Code string `json:"code"`
-	// Category The category of the SKU. I.e. what type of billable it applies to. one of: "DISPUTE", "INSTALLMENT", "PLAN", "PAYOUT", "REFUND", "METADATA", "VIRTUAL_ACCOUNT", "BANK_ACCOUNT_VALIDATION", "COMMUNICATION", "PAYMENT"
+	// Category The category of the SKU. I.e. what type of billable it applies to. one of: "DISPUTE", "INSTALLMENT", "PLAN", "PAYOUT", "REFUND", "CONTACT_INVOICE", "METADATA", "VIRTUAL_ACCOUNT", "BANK_ACCOUNT_VALIDATION", "COMMUNICATION", "PAYMENT"
 	Category string `json:"category"`
 	// UnitPrice The unit price of the SKU. Each billable item is charged this amount.
 	UnitPrice *float64 `json:"unit_price,omitempty"`
@@ -2654,7 +2984,7 @@ type RoleAttributes struct {
 	Description string `json:"description"`
 	// Custom Indicates whether the role is a custom role created by the merchant or a default system role. one of: true, false
 	Custom bool `json:"custom"`
-	// Permissions An array of permissions the role gives. one of: "authorize_payout", "view_team", "view_settings", "view_contacts", "view_transactions", "view_statements", "view_payouts", "view_plan", "view_disputes", "manage_team", "manage_settings", "manage_contacts", "manage_transactions", "manage_payouts", "manage_plan", "manage_developer_settings", "manage_terminals", "manage_disputes"
+	// Permissions An array of permissions the role gives. one of: "authorize_payout", "view_team", "view_settings", "view_contacts", "view_transactions", "view_statements", "view_payouts", "view_plan", "view_disputes", "manage_team", "manage_settings", "manage_contacts", "manage_transactions", "manage_payouts", "manage_plan", "manage_developer_settings", "manage_terminals", "manage_disputes", "manage_contact_invoices"
 	Permissions []string `json:"permissions"`
 }
 
@@ -2893,6 +3223,60 @@ type RemoveContactArgs struct {
 	ContactId string `json:"contact_id"`
 }
 
+// RemoveContactInvoiceArgs holds the arguments for the remove-contact-invoice endpoint.
+type RemoveContactInvoiceArgs struct {
+	// InvoiceId The ID of the contact invoice to remove.
+	InvoiceId string `json:"invoice_id"`
+}
+
+// RemoveContactInvoiceLineArgs holds the arguments for the remove-contact-invoice-line endpoint.
+type RemoveContactInvoiceLineArgs struct {
+	// InvoiceId The ID of the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// InvoiceLineId The ID of the line item to remove.
+	InvoiceLineId string `json:"invoice_line_id"`
+}
+
+// RemoveContactInvoiceLineResult is the result of the remove-contact-invoice-line endpoint.
+type RemoveContactInvoiceLineResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
+}
+
 // RemoveFromMetadataSetArgs holds the arguments for the remove-from-metadata-set endpoint.
 type RemoveFromMetadataSetArgs struct {
 	// Key The unique key that identifies the metadata object.
@@ -2951,6 +3335,28 @@ type RemoveTerminalArgs struct {
 	TerminalId string `json:"terminal_id"`
 }
 
+// RequestCommunicationChannelArgs holds the arguments for the request-communication-channel endpoint.
+type RequestCommunicationChannelArgs struct {
+	// Email The sender address, including its domain.
+	Email string `json:"email"`
+}
+
+// RequestCommunicationChannelResult is the result of the request-communication-channel endpoint.
+type RequestCommunicationChannelResult struct {
+	// CommunicationChannelId The ID of the communication channel.
+	CommunicationChannelId string `json:"communication_channel_id"`
+	// Delivery How messages are delivered on this channel. one of: "email", "sms"
+	Delivery string `json:"delivery"`
+	// Email The from-address for an email channel. Null for SMS.
+	Email *string `json:"email,omitempty"`
+	// SenderName The sender name for an SMS channel. Null for email.
+	SenderName *string `json:"sender_name,omitempty"`
+	// Active Whether this channel can be used to send. A merchant can have a default and a custom email channel active at the same time. one of: true, false
+	Active bool `json:"active"`
+	// Status The channel status. Custom email stays `pending_setup` until setup is confirmed. one of: "active", "pending_setup", "inactive"
+	Status string `json:"status"`
+}
+
 // RequestPaymentArgs holds the arguments for the request-payment endpoint.
 type RequestPaymentArgs struct {
 	// CardId The ID of a previously saved card (starting with `crd_`) or your own
@@ -3006,6 +3412,52 @@ type RequestPaymentArgs struct {
 	// If any error occurs while saving the card, it will be silently ignored and
 	// will not block the payment flow.
 	SaveCard *string `json:"save_card,omitempty"`
+}
+
+// ResendContactInvoiceArgs holds the arguments for the resend-contact-invoice endpoint.
+type ResendContactInvoiceArgs struct {
+	// InvoiceId The ID of the contact invoice to resend.
+	InvoiceId string `json:"invoice_id"`
+}
+
+// ResendContactInvoiceResult is the result of the resend-contact-invoice endpoint.
+type ResendContactInvoiceResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
 }
 
 // ResetTerminalArgs holds the arguments for the reset-terminal endpoint.
@@ -3131,6 +3583,8 @@ type RetrieveCheckoutResult struct {
 	CustomerName *string `json:"customer_name,omitempty"`
 	// ExternalId The merchant's internal reference for this checkout. Copied onto the payment when the customer pays.
 	ExternalId *string `json:"external_id,omitempty"`
+	// Capture Whether the payment from this checkout is captured automatically. Installments and other payment methods that do not support authorization are always captured.
+	Capture bool `json:"capture"`
 	// RedirectUrl The URL where the customer will be redirected to make payment
 	RedirectUrl string `json:"redirect_url"`
 	// PaymentId The unique identifier of the payment associated with this checkout. When nil, the payment has not been paid yet.
@@ -3795,7 +4249,7 @@ type SendPayoutToContactArgs struct {
 	CountryCode *string `json:"country_code,omitempty"`
 	// MobileNumber The recipient's mobile number for PromptPay payouts. Required when `payout_method` is `mobile_number`.
 	// Accepts local format (e.g. `0812223333`) or E.164 format (e.g. `+66812223333`).
-	// Dashes and spaces are accepted and will be stripped automatically (e.g. `081-222-3333`).
+	// Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters (e.g. `081-222-3333`).
 	// If no country prefix is provided, it is inferred from the provider's country.
 	MobileNumber *string `json:"mobile_number,omitempty"`
 	// NationalId The recipient's national ID (13 digits) for PromptPay payouts. Required when `payout_method` is `national_id`. Dashes and spaces are accepted and will be stripped automatically (e.g. `1-2345-67890-12-3`).
@@ -3810,7 +4264,7 @@ type SendPayoutToContactArgs struct {
 	// Amount The payout amount in the smallest currency unit (e.g. satang). For example,
 	// use 10000 for 100 THB. Must be a positive integer.
 	Amount string `json:"amount"`
-	// RecipientMobile The recipient's mobile number. If provided and `update_contact` is true (the default), the contact's mobile number is updated to this value. Dashes and spaces are accepted and will be stripped automatically.
+	// RecipientMobile The recipient's mobile number. If provided and `update_contact` is true (the default), the contact's mobile number is updated to this value. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
 	RecipientMobile *string `json:"recipient_mobile,omitempty"`
 	// RecipientName The recipient's name. If provided and `update_contact` is true (the default), the contact's name is updated to this value.
 	RecipientName *string `json:"recipient_name,omitempty"`
@@ -3885,6 +4339,10 @@ type StartCheckoutArgs struct {
 	Currency string `json:"currency"`
 	// InterestBearer Overrides who bears installment interest for this checkout. When omitted, the merchant's configured default is used. one of: "customer", "merchant"
 	InterestBearer *string `json:"interest_bearer,omitempty"`
+	// Capture If false, supported card payments are authorized without capture, so you can
+	// capture them later with `capture-payment`. Installments and other payment
+	// methods that do not support authorization are always captured. Defaults to true. one of: true, false
+	Capture *bool `json:"capture,omitempty"`
 	// ReturnUrl The URL where we'll redirect your customer after they complete the
 	// payment flow. Should be a page that can handle both successful and
 	// failed payments. Must be a valid HTTP/HTTPS URL.
@@ -3937,6 +4395,8 @@ type StartCheckoutResult struct {
 	CustomerName *string `json:"customer_name,omitempty"`
 	// ExternalId The merchant's internal reference for this checkout. Copied onto the payment when the customer pays.
 	ExternalId *string `json:"external_id,omitempty"`
+	// Capture Whether the payment from this checkout is captured automatically. Installments and other payment methods that do not support authorization are always captured.
+	Capture bool `json:"capture"`
 	// RedirectUrl The URL where the customer will be redirected to make payment
 	RedirectUrl string `json:"redirect_url"`
 	// PaymentId The unique identifier of the payment associated with this checkout. When nil, the payment has not been paid yet.
@@ -4176,12 +4636,124 @@ type UpdateContactArgs struct {
 	ContactId string `json:"contact_id"`
 	// ContactEmail The new email address for the contact. Optional but must be unique if provided.
 	ContactEmail *string `json:"contact_email,omitempty"`
-	// ContactMobile The new mobile number for the contact. Optional but must be unique if provided. Dashes and spaces are accepted and will be stripped automatically.
+	// ContactMobile The new mobile number for the contact. Optional but must be unique if provided. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
 	ContactMobile *string `json:"contact_mobile,omitempty"`
 	// ContactName The name of the contact. Optional.
 	ContactName *string `json:"contact_name,omitempty"`
 	// Favorite Whether the contact is a favorite. Optional.
 	Favorite *bool `json:"favorite,omitempty"`
+}
+
+// UpdateContactInvoiceArgs holds the arguments for the update-contact-invoice endpoint.
+type UpdateContactInvoiceArgs struct {
+	// InvoiceId The ID of the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// Currency The currency for the invoice. Supported currencies: THB, USD.
+	Currency *string `json:"currency,omitempty"`
+	// Number The manual invoice number. Must be unique per merchant.
+	Number *string `json:"number,omitempty"`
+	// DueDate The due date in YYYY-MM-DD format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Adjustments Array of adjustments: { label: string, percentage: float, behavior: 'add'|'deduct' }
+	Adjustments []any `json:"adjustments,omitempty"`
+	// Taxes Complete replacement tax configuration: { type: 'VAT'|'WHT', rate: number }. VAT is added and WHT is deducted; both are non-inclusive.
+	Taxes []any `json:"taxes,omitempty"`
+	// AutoSend Whether to send the invoice automatically upon finalization.
+	AutoSend *bool `json:"auto_send,omitempty"`
+}
+
+// UpdateContactInvoiceResult is the result of the update-contact-invoice endpoint.
+type UpdateContactInvoiceResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
+}
+
+// UpdateContactInvoiceLineArgs holds the arguments for the update-contact-invoice-line endpoint.
+type UpdateContactInvoiceLineArgs struct {
+	// InvoiceId The ID of the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// InvoiceLineId The ID of the line item to update.
+	InvoiceLineId string `json:"invoice_line_id"`
+	// Description Description of the item or service.
+	Description *string `json:"description,omitempty"`
+	// Quantity Quantity of the item.
+	Quantity *float64 `json:"quantity,omitempty"`
+	// UnitPrice Unit price in subunits.
+	UnitPrice *float64 `json:"unit_price,omitempty"`
+}
+
+// UpdateContactInvoiceLineResult is the result of the update-contact-invoice-line endpoint.
+type UpdateContactInvoiceLineResult struct {
+	// InvoiceId The unique identifier for the contact invoice.
+	InvoiceId string `json:"invoice_id"`
+	// ContactId The ID of the contact associated with this invoice.
+	ContactId string `json:"contact_id"`
+	// Number The manual invoice number.
+	Number *string `json:"number,omitempty"`
+	// Status The current status of the invoice. one of: "pending", "due", "paid", "cancelled"
+	Status string `json:"status"`
+	// Currency The 3-letter ISO currency code (e.g., 'THB').
+	Currency string `json:"currency"`
+	// DueDate The date when the invoice is due in ISO 8601 format.
+	DueDate *string `json:"due_date,omitempty"`
+	// Subtotal The sum of all line items before adjustments and taxes, in subunits.
+	Subtotal float64 `json:"subtotal"`
+	// AmountBeforeVat The amount after sequential adjustments but before parallel taxes, in subunits.
+	AmountBeforeVat float64 `json:"amount_before_vat"`
+	// Amount The total amount to be paid, in subunits.
+	Amount float64 `json:"amount"`
+	// Adjustments The sequential adjustments applied to the subtotal.
+	Adjustments []AdjustmentAttributes `json:"adjustments"`
+	// BillingAddress The snapshotted billing address (available after finalization).
+	BillingAddress map[string]any `json:"billing_address,omitempty"`
+	// InvoiceLinkToken The token for the hosted invoice page (available after finalization).
+	InvoiceLinkToken *string `json:"invoice_link_token,omitempty"`
+	// AutoSend Whether to automatically send the invoice upon finalization.
+	AutoSend bool `json:"auto_send"`
+	// LastSentAt When the invoice was last sent (Unix timestamp).
+	LastSentAt *float64 `json:"last_sent_at,omitempty"`
+	// SentCount How many times the invoice has been sent.
+	SentCount float64 `json:"sent_count"`
+	// CreatedAt The creation timestamp (Unix timestamp).
+	CreatedAt float64 `json:"created_at"`
+	// Lines The line items associated with this invoice.
+	Lines []ContactInvoiceLineAttributes `json:"lines"`
+	// Taxes The parallel taxes applied to this invoice.
+	Taxes []ContactInvoiceTaxAttributes `json:"taxes"`
 }
 
 // UpdateIndividualDetailsArgs holds the arguments for the update-individual-details endpoint.
@@ -4263,6 +4835,12 @@ type UpdateKeyArgs struct {
 	KeyId string `json:"key_id"`
 	// Name The new descriptive name for the key. Choose a name that clearly identifies the key's purpose and usage context.
 	Name string `json:"name"`
+	// IpAllowlist The complete list of IPv4 CIDR ranges (e.g. `203.0.113.0/24`, or a single address such as
+	// `198.51.100.7`, which is treated as `/32`) the key may be used from. Up to 10 ranges are allowed.
+	// You can pass an array or a comma-separated string (e.g. `203.0.113.0/24,198.51.100.7`).
+	// IPv6 is not supported. Replaces the existing list; an empty array removes the restriction. If omitted,
+	// the existing list is unchanged.
+	IpAllowlist []any `json:"ip_allowlist,omitempty"`
 }
 
 // UpdateKeyPersonArgs holds the arguments for the update-key-person endpoint.
@@ -4548,6 +5126,53 @@ func (c *Client) AddContact(args ...AddContactArgs) (string, error) {
 	return result, nil
 }
 
+// ## Add contact invoice
+//
+// Creates a new draft contact invoice. The invoice starts in `pending` state.
+// Adjustments and supported taxes can be configured when the invoice is created.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact was not found.
+// May return *webfunction.BadRequestError with code "VALIDATION_ERROR" - Validation failed for the provided attributes.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) AddContactInvoice(args AddContactInvoiceArgs) (AddContactInvoiceResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return AddContactInvoiceResult{}, err
+	}
+	raw, err := c.raw.Call("add-contact-invoice", argsMap)
+	if err != nil {
+		return AddContactInvoiceResult{}, err
+	}
+	var result AddContactInvoiceResult
+	if err := decodeResult(raw, &result); err != nil {
+		return AddContactInvoiceResult{}, err
+	}
+	return result, nil
+}
+
+// ## Add contact invoice line
+//
+// Adds a new line item to a pending contact invoice.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - The invoice is locked and cannot be modified.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) AddContactInvoiceLine(args AddContactInvoiceLineArgs) (AddContactInvoiceLineResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return AddContactInvoiceLineResult{}, err
+	}
+	raw, err := c.raw.Call("add-contact-invoice-line", argsMap)
+	if err != nil {
+		return AddContactInvoiceLineResult{}, err
+	}
+	var result AddContactInvoiceLineResult
+	if err := decodeResult(raw, &result); err != nil {
+		return AddContactInvoiceLineResult{}, err
+	}
+	return result, nil
+}
+
 // ## Add a key person
 //
 // Add a key person to your business merchant account. Key people are individuals
@@ -4596,6 +5221,8 @@ func (c *Client) AddKeyPerson(args AddKeyPersonArgs) (string, error) {
 //
 // Create a new payment link that can be shared with customers to collect payments.
 // A payment link is a unique URL that redirects customers to a hosted checkout page.
+//
+// By default the merchant sets the amount. Pass `amount_type: customer_entered` to let the customer enter it on the checkout page instead.
 //
 // If no `installation_*` attributes are provided, the merchant's default link installation will be used.
 // If any `installation_*` attributes (like `installation_email_capture`) are provided,
@@ -5124,6 +5751,28 @@ func (c *Client) DisconnectWebhook(args DisconnectWebhookArgs) (bool, error) {
 	return result, nil
 }
 
+// ## Duplicate contact invoice
+//
+// Creates a new pending copy of an existing contact invoice. The number and delivery history are cleared.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) DuplicateContactInvoice(args DuplicateContactInvoiceArgs) (DuplicateContactInvoiceResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return DuplicateContactInvoiceResult{}, err
+	}
+	raw, err := c.raw.Call("duplicate-contact-invoice", argsMap)
+	if err != nil {
+		return DuplicateContactInvoiceResult{}, err
+	}
+	var result DuplicateContactInvoiceResult
+	if err := decodeResult(raw, &result); err != nil {
+		return DuplicateContactInvoiceResult{}, err
+	}
+	return result, nil
+}
+
 // ## Enable an SDK installation
 //
 // Re-enable a previously disabled SDK installation. Once enabled, the installation
@@ -5454,6 +6103,30 @@ func (c *Client) FilterTopups(args ...FilterTopupsArgs) (*FilterTopupsPage, erro
 	return &FilterTopupsPage{raw: page}, nil
 }
 
+// ## Finalize contact invoice
+//
+// Finalizes a pending contact invoice, transitioning its status to `due`.
+// This action snapshots the billing address, generates a secure link, and locks the invoice.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May return *webfunction.BadRequestError with code "VALIDATION_ERROR" - Finalization failed (e.g., missing invoice number or amount below minimum).
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) FinalizeContactInvoice(args FinalizeContactInvoiceArgs) (FinalizeContactInvoiceResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return FinalizeContactInvoiceResult{}, err
+	}
+	raw, err := c.raw.Call("finalize-contact-invoice", argsMap)
+	if err != nil {
+		return FinalizeContactInvoiceResult{}, err
+	}
+	var result FinalizeContactInvoiceResult
+	if err := decodeResult(raw, &result); err != nil {
+		return FinalizeContactInvoiceResult{}, err
+	}
+	return result, nil
+}
+
 // ## Find bank account
 //
 // Retrieves details about a specific bank account. The `bank_account_id` can be either the internal
@@ -5484,7 +6157,7 @@ func (c *Client) FindBankAccount(args FindBankAccountArgs) (FindBankAccountResul
 //
 // Retrieve a batch by ID, including its current status, any prepare or processing error,
 // the preview download URL when prepare has completed, and the result download URL when
-// processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested.
+// processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested, and `authorization_status` says whether the batch's payouts are requested, approved or rejected.
 //
 // May return *webfunction.BadRequestError with code "NOT_FOUND" - The batch was not found.
 // May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
@@ -5556,6 +6229,28 @@ func (c *Client) FindCommunicationDelivery(args FindCommunicationDeliveryArgs) (
 	var result FindCommunicationDeliveryResult
 	if err := decodeResult(raw, &result); err != nil {
 		return FindCommunicationDeliveryResult{}, err
+	}
+	return result, nil
+}
+
+// ## Find contact invoice
+//
+// Retrieves a single contact invoice by its UID, including all line items and taxes.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) FindContactInvoice(args FindContactInvoiceArgs) (FindContactInvoiceResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return FindContactInvoiceResult{}, err
+	}
+	raw, err := c.raw.Call("find-contact-invoice", argsMap)
+	if err != nil {
+		return FindContactInvoiceResult{}, err
+	}
+	var result FindContactInvoiceResult
+	if err := decodeResult(raw, &result); err != nil {
+		return FindContactInvoiceResult{}, err
 	}
 	return result, nil
 }
@@ -6147,7 +6842,7 @@ func (c *Client) ListApiRequestLogs(args ...ListApiRequestLogsArgs) (*ListApiReq
 //
 // Returns a paginated list of batches for the authenticated merchant, newest first.
 // A caller only receives batch types their permissions allow.
-// `awaiting_authorization` is true when any payout in the batch is still requested.
+// `awaiting_authorization` is true when any payout in the batch is still requested, and `authorization_status` says whether the batch's payouts are requested, approved or rejected.
 //
 // Optionally filter by `type` to return only batches of that kind (for example `PAYMENT_LINK`).
 //
@@ -6190,6 +6885,54 @@ func (c *Client) ListCommunicationChannels() ([]CommunicationChannelAttributes, 
 		return nil, err
 	}
 	return result, nil
+}
+
+// ## List contact invoices
+//
+// Lists all contact invoices for the current merchant, ordered by creation date (newest first).
+//
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+// args is optional - pass zero or one ListContactInvoicesArgs{...}.
+func (c *Client) ListContactInvoices(args ...ListContactInvoicesArgs) (*ListContactInvoicesPage, error) {
+	var a ListContactInvoicesArgs
+	if len(args) > 0 {
+		a = args[0]
+	}
+	argsMap, err := toArgsMap(a)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := c.raw.Call("list-contact-invoices", argsMap)
+	if err != nil {
+		return nil, err
+	}
+	page, ok := raw.(*webfunction.Page)
+	if !ok {
+		return nil, fmt.Errorf("unexpected result type %T for paginated endpoint", raw)
+	}
+	return &ListContactInvoicesPage{raw: page}, nil
+}
+
+// ## List contact invoices by contact
+//
+// Lists all contact invoices for a specific contact, ordered by creation date (newest first).
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact was not found.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) ListContactInvoicesByContact(args ListContactInvoicesByContactArgs) (*ListContactInvoicesByContactPage, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := c.raw.Call("list-contact-invoices-by-contact", argsMap)
+	if err != nil {
+		return nil, err
+	}
+	page, ok := raw.(*webfunction.Page)
+	if !ok {
+		return nil, fmt.Errorf("unexpected result type %T for paginated endpoint", raw)
+	}
+	return &ListContactInvoicesByContactPage{raw: page}, nil
 }
 
 // ## List contacts
@@ -7180,6 +7923,52 @@ func (c *Client) RemoveContact(args RemoveContactArgs) (bool, error) {
 	return result, nil
 }
 
+// ## Remove contact invoice
+//
+// Deletes a pending contact invoice. If the invoice is not in `pending` state, it cannot be deleted.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - The contact invoice is not in pending state and cannot be deleted.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) RemoveContactInvoice(args RemoveContactInvoiceArgs) (bool, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return false, err
+	}
+	raw, err := c.raw.Call("remove-contact-invoice", argsMap)
+	if err != nil {
+		return false, err
+	}
+	var result bool
+	if err := decodeResult(raw, &result); err != nil {
+		return false, err
+	}
+	return result, nil
+}
+
+// ## Remove contact invoice line
+//
+// Removes a line item from a pending contact invoice.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice or line item was not found.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - The invoice is locked and cannot be modified.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) RemoveContactInvoiceLine(args RemoveContactInvoiceLineArgs) (RemoveContactInvoiceLineResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return RemoveContactInvoiceLineResult{}, err
+	}
+	raw, err := c.raw.Call("remove-contact-invoice-line", argsMap)
+	if err != nil {
+		return RemoveContactInvoiceLineResult{}, err
+	}
+	var result RemoveContactInvoiceLineResult
+	if err := decodeResult(raw, &result); err != nil {
+		return RemoveContactInvoiceLineResult{}, err
+	}
+	return result, nil
+}
+
 // ## Remove from metadata set
 //
 // Removes an item from a metadata set. A metadata set is an array of unique values. This endpoint
@@ -7403,6 +8192,39 @@ func (c *Client) RemoveTerminal(args RemoveTerminalArgs) (bool, error) {
 	return result, nil
 }
 
+// ## Request a communication channel
+//
+// Requests a custom email sender for this merchant. The channel starts with status
+// `pending_setup` and cannot send until Reservepay confirms the setup. Once confirmed,
+// it is active alongside the default Reservepay sender, and either can be used to send.
+//
+// A merchant has one custom email sender. Once it is requested, the address can only
+// be changed through support, including while the channel is `pending_setup`.
+//
+// Only email senders can be requested. SMS channels are set up through support.
+//
+// Only live merchants can request a custom email sender. Test merchants send with
+// the Reservepay default sender.
+//
+// May return *webfunction.BadRequestError with code "NOT_ALLOWED" - Custom email senders can only be requested by live merchants. This error occurs
+// when the authenticated merchant is a test merchant.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) RequestCommunicationChannel(args RequestCommunicationChannelArgs) (RequestCommunicationChannelResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return RequestCommunicationChannelResult{}, err
+	}
+	raw, err := c.raw.Call("request-communication-channel", argsMap)
+	if err != nil {
+		return RequestCommunicationChannelResult{}, err
+	}
+	var result RequestCommunicationChannelResult
+	if err := decodeResult(raw, &result); err != nil {
+		return RequestCommunicationChannelResult{}, err
+	}
+	return result, nil
+}
+
 // ## Request a payment
 //
 // Start a card payment directly from your server without requiring customer
@@ -7442,6 +8264,29 @@ func (c *Client) RequestPayment(args RequestPaymentArgs) (string, error) {
 	var result string
 	if err := decodeResult(raw, &result); err != nil {
 		return "", err
+	}
+	return result, nil
+}
+
+// ## Resend contact invoice
+//
+// Manually triggers a resend of the contact invoice. This updates the `sent_count` and `last_sent_at` timestamp.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - Only finalized (due) or paid invoices can be sent.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) ResendContactInvoice(args ResendContactInvoiceArgs) (ResendContactInvoiceResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return ResendContactInvoiceResult{}, err
+	}
+	raw, err := c.raw.Call("resend-contact-invoice", argsMap)
+	if err != nil {
+		return ResendContactInvoiceResult{}, err
+	}
+	var result ResendContactInvoiceResult
+	if err := decodeResult(raw, &result); err != nil {
+		return ResendContactInvoiceResult{}, err
 	}
 	return result, nil
 }
@@ -8187,7 +9032,7 @@ func (c *Client) SendPayout(args SendPayoutArgs) (string, error) {
 // May return *webfunction.BadRequestError with code "INVALID_OPERATION" - The contact does not have a primary bank account. Please specify a bank_account_id.
 // May return *webfunction.BadRequestError with code "INSUFFICIENT_BALANCE" - The merchant does not have sufficient balance to complete this payout.
 // The requested amount exceeds the available balance in the merchant's account.
-// May return *webfunction.BadRequestError with code "INVALID_MOBILE_NUMBER" - The mobile number must be a valid local number (e.g. 0812223333) or E.164 number (e.g. +66812223333).
+// May return *webfunction.BadRequestError with code "INVALID_MOBILE_NUMBER" - The mobile number is invalid. It must contain digits, and be a valid local number (e.g. 0812223333) or E.164 number (e.g. +66812223333).
 // May return *webfunction.BadRequestError with code "INVALID_NATIONAL_ID" - The national ID must be exactly 13 digits.
 // May return *webfunction.BadRequestError with code "INVALID_AMOUNT" - The payout amount exceeds the merchant or payout method limits.
 // May return *webfunction.BadRequestError with code "PAYOUTS_BLOCKED" - Payouts are currently blocked for this merchant.
@@ -8788,6 +9633,54 @@ func (c *Client) UpdateContact(args UpdateContactArgs) (bool, error) {
 	return result, nil
 }
 
+// ## Update contact invoice
+//
+// Updates the header attributes of a pending contact invoice.
+// If the invoice is already finalized (status is not `pending`), this service will raise an error.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice was not found.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - The contact invoice is not in pending state and cannot be modified.
+// May return *webfunction.BadRequestError with code "VALIDATION_ERROR" - Validation failed for the provided attributes.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) UpdateContactInvoice(args UpdateContactInvoiceArgs) (UpdateContactInvoiceResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return UpdateContactInvoiceResult{}, err
+	}
+	raw, err := c.raw.Call("update-contact-invoice", argsMap)
+	if err != nil {
+		return UpdateContactInvoiceResult{}, err
+	}
+	var result UpdateContactInvoiceResult
+	if err := decodeResult(raw, &result); err != nil {
+		return UpdateContactInvoiceResult{}, err
+	}
+	return result, nil
+}
+
+// ## Update contact invoice line
+//
+// Updates an existing line item in a pending contact invoice.
+//
+// May return *webfunction.BadRequestError with code "NOT_FOUND" - The contact invoice or line item was not found.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - The invoice is locked and cannot be modified.
+// May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
+func (c *Client) UpdateContactInvoiceLine(args UpdateContactInvoiceLineArgs) (UpdateContactInvoiceLineResult, error) {
+	argsMap, err := toArgsMap(args)
+	if err != nil {
+		return UpdateContactInvoiceLineResult{}, err
+	}
+	raw, err := c.raw.Call("update-contact-invoice-line", argsMap)
+	if err != nil {
+		return UpdateContactInvoiceLineResult{}, err
+	}
+	var result UpdateContactInvoiceLineResult
+	if err := decodeResult(raw, &result); err != nil {
+		return UpdateContactInvoiceLineResult{}, err
+	}
+	return result, nil
+}
+
 // ## Update individual details
 //
 // Updates personal and contact information for an individual merchant account during the onboarding process.
@@ -8837,12 +9730,19 @@ func (c *Client) UpdateIndividualDetails(args UpdateIndividualDetailsArgs) (bool
 
 // ## Update an API key
 //
-// Update the name of an existing API key for your merchant account. This allows you to change the descriptive
-// name that helps identify the key's purpose.
+// Update the name and, optionally, the IP allowlist of an existing API key for your merchant account.
+// The name is a descriptive label that helps identify the key's purpose.
 //
-// The key's actual value and functionality remain unchanged - only the display name is modified.
+// The key's actual value and permissions remain unchanged. If you supply `ip_allowlist`, it replaces the
+// key's current list of allowed IPv4 CIDR ranges, so you can use it to add, edit or remove ranges. Send an
+// empty array to remove the restriction entirely. If you omit `ip_allowlist`, the current list is left
+// untouched. Once a key has an allowlist, requests made with it from any other IP address are rejected.
+//
+// Changing `ip_allowlist` is a sensitive operation and requires an authenticated user session. Requests authenticated with an API key can still rename a key, but are rejected with
+// `FORBIDDEN` if they supply `ip_allowlist`.
 //
 // May return *webfunction.BadRequestError with code "NOT_FOUND" - This error occurs when no active API key with the provided ID exists in your merchant account.
+// May return *webfunction.BadRequestError with code "FORBIDDEN" - This error occurs when `ip_allowlist` is supplied on a request authenticated with an API key rather than a user session.
 // May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
 func (c *Client) UpdateKey(args UpdateKeyArgs) (bool, error) {
 	argsMap, err := toArgsMap(args)
@@ -9376,6 +10276,76 @@ func (p *ListBatchesPage) PreviousPage() (*ListBatchesPage, error) {
 		return nil, err
 	}
 	return &ListBatchesPage{raw: prev}, nil
+}
+
+// ListContactInvoicesPage is a page of results, wrapping the real *webfunction.Page
+// with item-level typing on Items() that the real type can't provide by
+// itself (its own Items() returns []any).
+type ListContactInvoicesPage struct {
+	raw *webfunction.Page
+}
+
+// Items decodes this page's items into their typed shape.
+func (p *ListContactInvoicesPage) Items() ([]any, error) {
+	var items []any
+	if err := decodeResult(p.raw.Items(), &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func (p *ListContactInvoicesPage) HasNext() bool     { return p.raw.HasNext() }
+func (p *ListContactInvoicesPage) HasPrevious() bool { return p.raw.HasPrevious() }
+
+func (p *ListContactInvoicesPage) NextPage() (*ListContactInvoicesPage, error) {
+	next, err := p.raw.NextPage()
+	if err != nil || next == nil {
+		return nil, err
+	}
+	return &ListContactInvoicesPage{raw: next}, nil
+}
+
+func (p *ListContactInvoicesPage) PreviousPage() (*ListContactInvoicesPage, error) {
+	prev, err := p.raw.PreviousPage()
+	if err != nil || prev == nil {
+		return nil, err
+	}
+	return &ListContactInvoicesPage{raw: prev}, nil
+}
+
+// ListContactInvoicesByContactPage is a page of results, wrapping the real *webfunction.Page
+// with item-level typing on Items() that the real type can't provide by
+// itself (its own Items() returns []any).
+type ListContactInvoicesByContactPage struct {
+	raw *webfunction.Page
+}
+
+// Items decodes this page's items into their typed shape.
+func (p *ListContactInvoicesByContactPage) Items() ([]any, error) {
+	var items []any
+	if err := decodeResult(p.raw.Items(), &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func (p *ListContactInvoicesByContactPage) HasNext() bool     { return p.raw.HasNext() }
+func (p *ListContactInvoicesByContactPage) HasPrevious() bool { return p.raw.HasPrevious() }
+
+func (p *ListContactInvoicesByContactPage) NextPage() (*ListContactInvoicesByContactPage, error) {
+	next, err := p.raw.NextPage()
+	if err != nil || next == nil {
+		return nil, err
+	}
+	return &ListContactInvoicesByContactPage{raw: next}, nil
+}
+
+func (p *ListContactInvoicesByContactPage) PreviousPage() (*ListContactInvoicesByContactPage, error) {
+	prev, err := p.raw.PreviousPage()
+	if err != nil || prev == nil {
+		return nil, err
+	}
+	return &ListContactInvoicesByContactPage{raw: prev}, nil
 }
 
 // ListContactsPage is a page of results, wrapping the real *webfunction.Page

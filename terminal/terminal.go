@@ -83,6 +83,10 @@ type BankAttributes struct {
 	Name string `json:"name"`
 	// DisplayName The display name of the bank
 	DisplayName string `json:"display_name"`
+	// MinAmount The lowest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no minimum. Hide the bank when the payment amount is below it. An amount within the range may still have no plan; `list-installment-plans` returns the exact plans.
+	MinAmount *float64 `json:"min_amount,omitempty"`
+	// MaxAmount The highest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no maximum. Hide the bank when the payment amount is above it.
+	MaxAmount *float64 `json:"max_amount,omitempty"`
 }
 
 // PaymentMethodAttributes is the "payment_method" object definition.
@@ -99,7 +103,7 @@ type PaymentMethodAttributes struct {
 	RequiresAddress bool `json:"requires_address"`
 	// RequiredFields The billing-address fields the SDK should require. Installation-level required capture uses the payment method's configured fields; an empty configuration uses every field except `street_address_2`.
 	RequiredFields []string `json:"required_fields"`
-	// Banks The banks offering installment plans for this payment method and interest bearer. Always empty for payment methods that are not installments.
+	// Banks The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
 	Banks []BankAttributes `json:"banks"`
 }
 

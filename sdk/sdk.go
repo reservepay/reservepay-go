@@ -169,6 +169,10 @@ type BankAttributes struct {
 	Name string `json:"name"`
 	// DisplayName The display name of the bank
 	DisplayName string `json:"display_name"`
+	// MinAmount The lowest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no minimum. Hide the bank when the payment amount is below it. An amount within the range may still have no plan; `list-installment-plans` returns the exact plans.
+	MinAmount *float64 `json:"min_amount,omitempty"`
+	// MaxAmount The highest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no maximum. Hide the bank when the payment amount is above it.
+	MaxAmount *float64 `json:"max_amount,omitempty"`
 }
 
 // PaymentMethodAttributes is the "payment_method" object definition.
@@ -185,7 +189,7 @@ type PaymentMethodAttributes struct {
 	RequiresAddress bool `json:"requires_address"`
 	// RequiredFields The billing-address fields the SDK should require. Installation-level required capture uses the payment method's configured fields; an empty configuration uses every field except `street_address_2`.
 	RequiredFields []string `json:"required_fields"`
-	// Banks The banks offering installment plans for this payment method and interest bearer. Always empty for payment methods that are not installments.
+	// Banks The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
 	Banks []BankAttributes `json:"banks"`
 }
 
@@ -349,7 +353,7 @@ type SelectPaymentMethodArgs struct {
 	InstallationId string `json:"installation_id"`
 	// InstallmentPlanId For card installment payments only: the plan ID chosen from `list-installment-plans`. Omit for one-time card payments.
 	InstallmentPlanId *string `json:"installment_plan_id,omitempty"`
-	// Amount The payment amount in the smallest currency unit (e.g. cents). Must be a positive integer.
+	// Amount The payment amount in the smallest currency unit (e.g. cents). Must be a positive integer within the minimum and maximum configured for the selected payment method, if any.
 	Amount string `json:"amount"`
 	// Currency The three-letter ISO currency code (e.g. THB). Must match the funding currency configured for your provider.
 	Currency string `json:"currency"`
@@ -830,6 +834,7 @@ func (c *Client) RetrieveQrData(args RetrieveQrDataArgs) (string, error) {
 //
 // - A missing `merchant_id`, `installation_id`, `amount`, `currency`, or `payment_method`
 // - An unsupported `currency` (must match the funding currency configured for your provider)
+// - An `amount` below the minimum or above the maximum configured for the selected payment method
 // - An installation that could not be found or does not have the requested payment method enabled
 // - Missing customer email or mobile when required by the installation
 // - Missing address fields when required by the installation and payment method
