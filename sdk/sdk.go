@@ -189,6 +189,10 @@ type PaymentMethodAttributes struct {
 	RequiresAddress bool `json:"requires_address"`
 	// RequiredFields The billing-address fields the SDK should require. Installation-level required capture uses the payment method's configured fields; an empty configuration uses every field except `street_address_2`.
 	RequiredFields []string `json:"required_fields"`
+	// MinAmount The lowest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no minimum. `select-payment-method` rejects a lower amount, so disable the payment method when the payment amount is below it.
+	MinAmount *float64 `json:"min_amount,omitempty"`
+	// MaxAmount The highest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no maximum. `select-payment-method` rejects a higher amount, so disable the payment method when the payment amount is above it.
+	MaxAmount *float64 `json:"max_amount,omitempty"`
 	// Banks The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
 	Banks []BankAttributes `json:"banks"`
 }
@@ -842,6 +846,7 @@ func (c *Client) RetrieveQrData(args RetrieveQrDataArgs) (string, error) {
 // May return *webfunction.BadRequestError with code "TOKEN_ALREADY_USED" - This single-use token has already been used to create a payment session. Each single-use token can only be used once. Request a new token from `tokenize-card`.
 // May return *webfunction.BadRequestError with code "NOT_ENABLED" - This installation is currently disabled.
 // May return *webfunction.BadRequestError with code "INSTALLMENT_NOT_ELIGIBLE" - The installment plan you provided is not eligible for this payment, for example because the card, amount, or interest bearer does not match the plan, or the plan is no longer offered.
+// May return *webfunction.BadRequestError with code "CARD_SCHEME_NOT_ALLOWED" - The card scheme of the provided token is not allowed for this payment method.
 // May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
 func (c *Client) SelectPaymentMethod(args SelectPaymentMethodArgs) (string, error) {
 	argsMap, err := toArgsMap(args)

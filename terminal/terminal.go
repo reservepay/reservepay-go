@@ -103,6 +103,10 @@ type PaymentMethodAttributes struct {
 	RequiresAddress bool `json:"requires_address"`
 	// RequiredFields The billing-address fields the SDK should require. Installation-level required capture uses the payment method's configured fields; an empty configuration uses every field except `street_address_2`.
 	RequiredFields []string `json:"required_fields"`
+	// MinAmount The lowest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no minimum. `select-payment-method` rejects a lower amount, so disable the payment method when the payment amount is below it.
+	MinAmount *float64 `json:"min_amount,omitempty"`
+	// MaxAmount The highest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no maximum. `select-payment-method` rejects a higher amount, so disable the payment method when the payment amount is above it.
+	MaxAmount *float64 `json:"max_amount,omitempty"`
 	// Banks The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
 	Banks []BankAttributes `json:"banks"`
 }
@@ -177,6 +181,8 @@ type RetrieveInstallationSettingsResult struct {
 	TerminalBranchName string `json:"terminal_branch_name"`
 	// TerminalKioskMode Whether the terminal is in kiosk mode.
 	TerminalKioskMode bool `json:"terminal_kiosk_mode"`
+	// TerminalCapabilities Which ways of taking Card Present payments the terminal should offer. `capture` authorizes and captures the payment at once: pass `capture` as true to `initiate-payment-flow`. `authorize` only holds the funds, to be captured later with `capture-payment`: pass `capture` as false. Empty when Card Present is not available on the installation. one of: "capture", "authorize"
+	TerminalCapabilities []string `json:"terminal_capabilities"`
 }
 
 // VerifyConnectionArgs holds the arguments for the verify-connection endpoint.

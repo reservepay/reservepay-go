@@ -911,7 +911,7 @@ type FilterPaymentsArgs struct {
 	CapturedAt *string `json:"captured_at,omitempty"`
 	// PaymentMethod Filter by payment method name. Examples: 'card', 'promptpay', 'k_plus'
 	PaymentMethod *string `json:"payment_method,omitempty"`
-	// PaymentMethodCategory Filter by payment method category, as configured for each payment method. Returns payments from any payment method in that category. Must match the category exactly, including case. Examples: 'mobile_banking', 'wallet'
+	// PaymentMethodCategory Filter by payment method category, as configured for each payment method. Returns payments from any payment method in that category. Must match the category exactly, including case. The 'wallet' wildcard matches all payment methods in the 'ewallet_app' and 'scan_to_pay' categories except 'promptpay'. Examples: 'mobile_banking', 'wallet'
 	PaymentMethodCategory *string `json:"payment_method_category,omitempty"`
 	// IssuerId Filter by installment issuer ID, as returned by `list-installment-issuers`. Matches payments made with a card from that issuer, and installment payments whose installment plan is for that issuer. Combine with `payment_method: 'installment'` to return installment payments only. Examples: `bng_1234567890`
 	IssuerId *string `json:"issuer_id,omitempty"`
@@ -9272,7 +9272,7 @@ func (c *Client) StartCheckout(args StartCheckoutArgs) (StartCheckoutResult, err
 // It returns true if the notification was sent.
 //
 // May return *webfunction.BadRequestError with code "NOT_FOUND" - The terminal could not be found.
-// May return *webfunction.BadRequestError with code "INVALID_ARGUMENT" - The payment method is not allowed or the amount is invalid.
+// May return *webfunction.BadRequestError with code "INVALID_ARGUMENT" - The payment method or capture value is not allowed, or the amount is invalid.
 // May return *webfunction.BadRequestError with code "NO_INSTALLATION" - The terminal is not properly configured with an installation.
 // May return *webfunction.BadRequestError with code "NOT_ENABLED" - This installation is currently disabled.
 // May also return *webfunction.UnexpectedStatusCodeError (non-200/400 response) or *webfunction.JsonParseError (invalid JSON body).
